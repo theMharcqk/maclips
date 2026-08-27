@@ -3,17 +3,20 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
     "dev:server": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
+    "pages:build": "vite build",
     "start": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs server/index.ts --live",
     "live": "npm run build && npm start",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.2.0",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "lucide-react": "^0.525.0",
@@ -21,6 +24,9 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zustand": "^5.0.6"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "^4.2.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",

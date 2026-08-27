@@ -1,6 +1,6 @@
 # Static UI only. Clipping (FFmpeg, Whisper, YouTube fetch) needs a Node API.
-# In Netlify: Site settings → Environment → VITE_API_URL = https://your-api-host
-# then trigger a new deploy.
+# Set VITE_API_URL to your API host, then redeploy.
+# Cloudflare Pages: build = npm run pages:build (or npm run build), output = dist, Node 22.
 
 [build]
   command = "npm run build"
