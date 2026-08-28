@@ -21,16 +21,43 @@ export function apiUrl(path: string) {
 async function parseJson<T>(resPromise: Promise<Response>): Promise<T> {
   try {
     const res = await resPromise;
-    const data = await res.json().catch(() => ({}));
+    const ct = res.headers.get("content-type") ?? "";
+    const text = await res.text();
+    const trimmed = text.trim();
+    const looksHtml = /text\/html/i.test(ct) || /^<!doctype html|^<html/i.test(trimmed);
+
+    // Non-API hosts often return HTML (or 405) for /api/* — never treat that as JSON {}.
+    if (looksHtml || res.status === 405) {
+      throw new Error("Can't reach the MaClips server. Start it with MaClips.cmd or npm run live.");
+    }
+
+    let data: unknown = null;
+    if (trimmed) {
+      try {
+        data = JSON.parse(trimmed);
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Invalid JSON from MaClips server"
+            : res.statusText?.trim() || `Request failed (${res.status})`,
+        );
+      }
+    } else {
+      data = {};
+    }
+
     if (!res.ok) {
-      const message = (data as { error?: string }).error || res.statusText;
+      const message =
+        (data as { error?: string }).error ||
+        res.statusText?.trim() ||
+        `Request failed (${res.status})`;
       throw new Error(message);
     }
     return data as T;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Request failed";
     if (/failed to fetch|networkerror|load failed|econnrefused/i.test(message)) {
-      throw new Error("Can't reach the MaClips server. Wait a moment and try again.");
+      throw new Error("Can't reach the MaClips server. Start it with MaClips.cmd or npm run live.");
     }
     throw err instanceof Error ? err : new Error(message);
   }
@@ -181,15 +208,22 @@ export function uploadSource(file: File, onProgress: (ratio: number) => void) {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
     };
     xhr.onload = () => {
+      const text = xhr.responseText?.trim() ?? "";
+      const looksHtml = /^<!doctype html|^<html/i.test(text);
+      if (looksHtml || xhr.status === 405) {
+        reject(new Error("Can't reach the MaClips server. Start it with MaClips.cmd or npm run live."));
+        return;
+      }
       try {
-        const data = JSON.parse(xhr.responseText);
+        const data = text ? JSON.parse(text) : {};
         if (xhr.status >= 200 && xhr.status < 300) resolve(data as Source);
-        else reject(new Error(data.error || "Upload failed"));
+        else reject(new Error((data as { error?: string }).error || `Upload failed (${xhr.status})`));
       } catch {
-        reject(new Error("Upload failed"));
+        reject(new Error(xhr.status ? `Upload failed (${xhr.status})` : "Upload failed"));
       }
     };
-    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.onerror = () =>
+      reject(new Error("Can't reach the MaClips server. Start it with MaClips.cmd or npm run live."));
     const body = new FormData();
     body.append("file", file);
     xhr.send(body);

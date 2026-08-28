@@ -5,7 +5,7 @@ export type MobilePane = "library" | "cut" | "clips";
 
 export function MobileNav({ pane, onPane }: { pane: MobilePane; onPane: (pane: MobilePane) => void }) {
   const clipCount = useEditor((s) => s.project?.clips.length ?? 0);
-  const sourceCount = useEditor((s) => s.sources.length);
+  const sourceCount = useEditor((s) => (Array.isArray(s.sources) ? s.sources.length : 0));
 
   const tabs: { id: MobilePane; label: string; icon: typeof FolderOpen; badge?: number }[] = [
     { id: "library", label: "Library", icon: FolderOpen, badge: sourceCount || undefined },

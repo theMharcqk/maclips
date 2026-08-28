@@ -4,7 +4,7 @@ import { formatDuration } from "../lib/time";
 import { useEditor } from "../store/editor";
 
 export function Library({ className = "", onPicked }: { className?: string; onPicked?: () => void }) {
-  const sources = useEditor((s) => s.sources);
+  const sources = useEditor((s) => (Array.isArray(s.sources) ? s.sources : []));
   const sourceId = useEditor((s) => s.sourceId);
   const selectSource = useEditor((s) => s.selectSource);
   const importFiles = useEditor((s) => s.importFiles);

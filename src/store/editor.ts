@@ -33,7 +33,7 @@ type EditorState = {
   pathPrompt: string;
   loading: boolean;
   requestedSeek: number | null;
-  loadSources: () => Promise<void>;
+  loadSources: () => Promise<boolean>;
   selectSource: (id: string) => Promise<void>;
   importFiles: (files: FileList | File[]) => Promise<void>;
   importPath: (filePath: string) => Promise<void>;
@@ -158,14 +158,19 @@ export const useEditor = create<EditorState>((set, get) => ({
   loadSources: async () => {
     try {
       const sources = await api.sources();
+      if (!Array.isArray(sources)) {
+        throw new Error("MaClips API returned an invalid library payload");
+      }
       set({ sources });
       const { sourceId } = get();
       if (sourceId) {
         const source = sources.find((s) => s.id === sourceId) ?? null;
         set({ source });
       }
+      return true;
     } catch {
-      // Server may be restarting; keep the current library.
+      // Server may be restarting or this host is static-only; keep the current library.
+      return false;
     }
   },
 

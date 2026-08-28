@@ -11,8 +11,6 @@
     "dev:server": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
-    "pages:build": "vite build",
-    "deploy": "npm run build && wrangler deploy",
     "start": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs server/index.ts --live",
     "live": "npm run build && npm start",
     "preview": "vite preview"
@@ -42,7 +40,6 @@
     "tailwindcss": "^4.1.11",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3",
-    "vite": "^7.0.6",
-    "wrangler": "^4.127.0"
+    "vite": "^7.0.6"
   }
 }

@@ -45,11 +45,13 @@ export function ytDlpPath() {
 
 export async function ensureYtDlp(onProgress?: (ratio: number) => void) {
   const dest = ytDlpPath();
-  if (await fileExists(dest)) {
-    const stat = await fs.stat(dest);
-    if (stat.size > 1_000_000) return dest;
-  }
+  if (await ytDlpWorks(dest)) return dest;
+
   await fs.mkdir(BIN_DIR, { recursive: true });
+  // Remove broken/partial installs (size check alone is not enough — PKG archive can be corrupt).
+  await fs.rm(dest, { force: true });
+  await fs.rm(`${dest}.part`, { force: true });
+
   const res = await fetch(YTDLP_URL, {
     headers: { "User-Agent": "MaClips" },
     redirect: "follow",
@@ -72,7 +74,23 @@ export async function ensureYtDlp(onProgress?: (ratio: number) => void) {
   await fs.writeFile(tmp, buf);
   await fs.rename(tmp, dest);
   if (process.platform !== "win32") await fs.chmod(dest, 0o755);
+  if (!(await ytDlpWorks(dest))) {
+    await fs.rm(dest, { force: true });
+    throw new Error("Downloaded yt-dlp is broken. Delete data/bin/yt-dlp.exe and try again.");
+  }
   return dest;
+}
+
+async function ytDlpWorks(bin: string) {
+  try {
+    if (!(await fileExists(bin))) return false;
+    const stat = await fs.stat(bin);
+    if (stat.size < 1_000_000) return false;
+    await runYtDlp(bin, ["--version"]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function isYouTubeUrl(raw: string) {
@@ -122,6 +140,9 @@ function parsePercent(text: string) {
 }
 
 function explainYtError(err: string) {
+  if (/PYI-|PKG archive|PyInstaller/i.test(err)) {
+    return "YouTube downloader is corrupted. MaClips will re-download yt-dlp on the next try.";
+  }
   if (/certificate|SSL|UNABLE_TO_GET_ISSUER/i.test(err)) {
     return "Download blocked by SSL certificate checks. Retry after this update.";
   }
@@ -192,39 +213,60 @@ export async function downloadYouTube(url: string, onProgress: (job: Partial<You
   const stamp = Date.now().toString(36);
   const outTpl = path.join(MEDIA_DIR, `yt-${stamp}-%(title).80B.%(ext)s`);
   onProgress({ message: "Fetching video…", progress: 0.1 });
-  const { stdout } = await runYtDlp(
-    bin,
-    [
-      ...SHARED_ARGS,
-      "--extractor-args",
-      "youtube:player_client=android,web,tv",
-      "--js-runtimes",
-      `node:${process.execPath}`,
-      "--merge-output-format",
-      "mp4",
-      "-S",
-      "res:1080",
-      "-f",
-      "bv*+ba/b",
-      "--print",
-      "after_move:%(title)s",
-      "--print",
-      "after_move:filepath",
-      "-o",
-      outTpl,
-      href,
-    ],
-    (line) => {
-      const pct = parsePercent(line);
-      if (pct != null) {
-        onProgress({ message: `Downloading ${Math.round(pct * 100)}%`, progress: 0.12 + pct * 0.78 });
-      } else if (/\[Merger\]|Merging formats/i.test(line)) {
-        onProgress({ message: "Merging video and audio", progress: 0.92 });
-      } else if (/\[youtube\]|Downloading webpage|Downloading .* player/i.test(line)) {
-        onProgress({ message: "Talking to YouTube…", progress: Math.max(0.12, 0.14) });
+  const baseArgs = [
+    ...SHARED_ARGS,
+    // Prefer android/ios clients first — web clients often hit YouTube bot/sign-in walls.
+    "--extractor-args",
+    "youtube:player_client=android,ios,tv,web",
+    "--js-runtimes",
+    `node:${process.execPath}`,
+    "--merge-output-format",
+    "mp4",
+    "-S",
+    "res:1080",
+    "-f",
+    "bv*+ba/b",
+    "--print",
+    "after_move:%(title)s",
+    "--print",
+    "after_move:filepath",
+    "-o",
+    outTpl,
+    href,
+  ];
+  const onLine = (line: string) => {
+    const pct = parsePercent(line);
+    if (pct != null) {
+      onProgress({ message: `Downloading ${Math.round(pct * 100)}%`, progress: 0.12 + pct * 0.78 });
+    } else if (/\[Merger\]|Merging formats/i.test(line)) {
+      onProgress({ message: "Merging video and audio", progress: 0.92 });
+    } else if (/\[youtube\]|Downloading webpage|Downloading .* player/i.test(line)) {
+      onProgress({ message: "Talking to YouTube…", progress: Math.max(0.12, 0.14) });
+    }
+  };
+
+  let stdout = "";
+  try {
+    ({ stdout } = await runYtDlp(bin, baseArgs, onLine));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // Retry once with browser cookies when YouTube demands a signed-in session.
+    if (!/sign-in|bot check|cookies/i.test(msg)) throw err;
+    onProgress({ message: "Retrying with browser cookies…", progress: 0.12 });
+    const browsers = process.platform === "win32" ? ["chrome", "edge", "firefox"] : ["chrome", "firefox", "safari"];
+    let recovered = false;
+    let lastErr: Error = err instanceof Error ? err : new Error(msg);
+    for (const browser of browsers) {
+      try {
+        ({ stdout } = await runYtDlp(bin, ["--cookies-from-browser", browser, ...baseArgs], onLine));
+        recovered = true;
+        break;
+      } catch (retryErr) {
+        lastErr = retryErr instanceof Error ? retryErr : new Error(String(retryErr));
       }
-    },
-  );
+    }
+    if (!recovered) throw lastErr;
+  }
 
   const printed = stdout
     .split(/\r?\n/)

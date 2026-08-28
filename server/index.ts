@@ -162,7 +162,13 @@ app.post("/api/sources/upload", upload.single("file"), async (req, res) => {
     const source = await prepareSource(req.file.path, req.file.originalname);
     res.json(source);
   } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : "Import failed" });
+    const raw = err instanceof Error ? err.message : "Import failed";
+    const message = /ffprobe|ffmpeg|exited with code/i.test(raw)
+      ? "That file isn’t a readable video. Try MP4/MOV/WEBM, or re-export it and upload again."
+      : raw;
+    // Drop failed upload leftovers so the media folder stays clean.
+    if (req.file?.path) await fs.rm(req.file.path, { force: true }).catch(() => undefined);
+    res.status(400).json({ error: message });
   }
 });
 

@@ -3,6 +3,7 @@ import { ClipDock } from "./components/ClipDock";
 import { EmptyState } from "./components/EmptyState";
 import { ExportDialog } from "./components/ExportDialog";
 import { Library } from "./components/Library";
+import { isMaClipsLocal, LocalOnly } from "./components/LocalOnly";
 import { MobileNav, type MobilePane } from "./components/MobileNav";
 import { Player } from "./components/Player";
 import { ProcessingOverlay } from "./components/ProcessingOverlay";
@@ -17,6 +18,11 @@ import { mediaUrl } from "./lib/api";
 import { useEditor } from "./store/editor";
 
 export default function App() {
+  if (!isMaClipsLocal()) return <LocalOnly />;
+  return <AppLocal />;
+}
+
+function AppLocal() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const source = useEditor((s) => s.source);
@@ -32,13 +38,22 @@ export default function App() {
   useEffect(() => {
     void (async () => {
       try {
-        await loadSources();
+        const ok = await loadSources();
+        if (!ok) {
+          useEditor.getState().toast(
+            "Can't reach the MaClips server. Start it with MaClips.cmd or npm run live.",
+            "err",
+          );
+          return;
+        }
         const last = localStorage.getItem("maclips:lastSource");
         const sources = useEditor.getState().sources;
+        if (!Array.isArray(sources) || sources.length === 0) return;
         const id = last && sources.some((s) => s.id === last) ? last : sources[0]?.id;
         if (id) await selectSource(id);
-      } catch {
-        useEditor.getState().toast("Can't reach the MaClips server yet. Retrying…", "err");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Can't reach the MaClips server yet.";
+        useEditor.getState().toast(message, "err");
       }
     })();
   }, [loadSources, selectSource]);
