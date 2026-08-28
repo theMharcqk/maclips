@@ -82,6 +82,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 }
 
 export function ffmpegSubtitlesArg(assPath: string) {
-  const unix = assPath.replace(/\\/g, "/").replace(/:/g, "\\:");
-  return `subtitles='${unix}'`;
+  const clean = assPath.replace(/\\/g, "/").replace(/'/g, "\\'").replace(/:/g, "\\:");
+  return `subtitles='${clean}'`;
 }

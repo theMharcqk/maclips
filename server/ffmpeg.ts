@@ -147,8 +147,8 @@ export function parseFfmpegTime(stderr: string) {
 }
 
 export function ffmpegSubtitlesArg(assPath: string) {
-  const unix = assPath.replace(/\\/g, "/").replace(/:/g, "\\:");
-  return `subtitles='${unix}'`;
+  const clean = assPath.replace(/\\/g, "/").replace(/'/g, "\\'").replace(/:/g, "\\:");
+  return `subtitles='${clean}'`;
 }
 
 export function buildVideoFilter(opts: {

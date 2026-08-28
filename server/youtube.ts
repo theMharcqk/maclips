@@ -98,7 +98,7 @@ export function isYouTubeUrl(raw: string) {
 }
 
 export function extractYoutubeId(raw: string) {
-  const text = raw.trim();
+  const text = raw.replace(/^["'“”‘’`<(\[]+|["'“”‘’`>)\]]+$/g, "").trim();
   const direct = text.match(YT_ID_RE);
   if (direct?.[1]) return direct[1];
   const query = text.match(/[?&]v=([A-Za-z0-9_-]{11})/);
@@ -111,7 +111,11 @@ export function extractYoutubeId(raw: string) {
 }
 
 export function normalizeVideoUrl(raw: string) {
-  const text = raw.trim();
+  const text = raw
+    .trim()
+    .replace(/^["'“”‘’`<(\[]+|["'“”‘’`>)\]]+$/g, "")
+    .replace(/[),.;]+$/, "")
+    .trim();
   if (!text) return "";
   if (/^https?:\/\//i.test(text)) return text;
   if (isYouTubeUrl(text) || /^[\w.-]+\.[a-z]{2,}\//i.test(text)) return `https://${text}`;
@@ -140,6 +144,9 @@ function parsePercent(text: string) {
 }
 
 function explainYtError(err: string) {
+  if (/unterminated.*string|syntax error/i.test(err)) {
+    return "Invalid characters or unclosed quotes in URL. Please paste a clean link.";
+  }
   if (/PYI-|PKG archive|PyInstaller/i.test(err)) {
     return "YouTube downloader is corrupted. MaClips will re-download yt-dlp on the next try.";
   }
