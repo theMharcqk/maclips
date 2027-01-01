@@ -19,7 +19,7 @@ Use Safari 18+ or Chrome. Export runs on the phone, so keep the tab open until i
 Netlify build command is `npm test && npm run build`, publish directory `dist`, Node 22.
 
 1. Import this GitHub repo in Netlify (or `npx netlify deploy --prod --build` with a personal access token).
-2. Set the production branch to the branch that contains MaClips. `main` is empty until that branch is merged.
+2. Set the production branch to `main`.
 3. After the first production deploy, enable **AI** / AI Gateway in the Netlify site settings so `/api/suggest` can use `gpt-4o-mini` and `/api/illustrate` can use `gemini-2.5-flash-image`. Do not set your own provider API keys.
 4. Open the HTTPS URL on your phone and add it to the Home Screen.
 
