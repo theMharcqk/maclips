@@ -1,8 +1,10 @@
 # MaClips
 
-Personal vertical video clipping for phone. Open the site, add it to your Home Screen, pick a take from Photos or record one, then say what to keep.
+Phone-first 9:16 clipper. This repo is the source of the current app.
 
-Clips stay on the device. `/api/suggest` only sees your prompt and timestamps. Empty and viral prompts pick a hook → tension → payoff sequence. Story art draws animated overlays on export; `/api/illustrate` can add Gemini stickers when the AI Gateway is on.
+Open the live Netlify URL, add it to your Home Screen, pick a take from Photos or record one, then say what to keep. Video never uploads. `/api/suggest` only sees the prompt and timestamps.
+
+Empty and viral prompts pick a hook → tension → payoff sequence. **Story art** draws animated overlays on export. `/api/illustrate` can add Gemini stickers when the Netlify AI Gateway is on.
 
 ## On your phone
 
@@ -16,14 +18,18 @@ Use Safari 18+ or Chrome. Export runs on the phone, so keep the tab open until i
 
 ## Go live
 
-Netlify build command is `npm test && npm run build`, publish directory `dist`, Node 22.
+Import **this** GitHub repo in Netlify: `https://github.com/theMharcqk/maclips`
 
-1. Import this GitHub repo in Netlify (or `npx netlify deploy --prod --build` with a personal access token).
-2. Set the production branch to `main`.
-3. After the first production deploy, enable **AI** / AI Gateway in the Netlify site settings so `/api/suggest` can use `gpt-4o-mini` and `/api/illustrate` can use `gemini-2.5-flash-image`. Do not set your own provider API keys.
-4. Open the HTTPS URL on your phone and add it to the Home Screen.
+- Production branch: `main`
+- Build command: `npm test && npm run build`
+- Publish directory: `dist`
+- Node: `22` (from `.nvmrc`)
 
-Without the gateway, clipping still runs on-device.
+1. After the first production deploy, enable **AI** / AI Gateway in the Netlify site settings so `/api/suggest` can use `gpt-4o-mini` and `/api/illustrate` can use `gemini-2.5-flash-image`.
+2. Do not set your own provider API keys.
+3. Open the HTTPS URL on your phone and add it to the Home Screen.
+
+Without the gateway, clipping and story overlays still run on-device.
 
 ## Local
 

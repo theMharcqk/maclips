@@ -2,6 +2,15 @@
   "name": "maclips",
   "private": true,
   "version": "1.0.0",
+  "description": "Phone-first 9:16 clipper with viral story overlays. Video stays on-device. Deploys on Netlify.",
+  "homepage": "https://github.com/theMharcqk/maclips",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theMharcqk/maclips.git"
+  },
+  "bugs": {
+    "url": "https://github.com/theMharcqk/maclips/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"
