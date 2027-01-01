@@ -1,7 +1,9 @@
 node_modules
 dist
-data
-*.local
+.netlify
+*.log
 .DS_Store
-Thumbs.db
-.cursor/
+coverage
+test-results
+playwright-report
+public/sample.mp4
