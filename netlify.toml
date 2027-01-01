@@ -1,4 +1,7 @@
 [build]
+  # Netlify treats a leading slash as repo-root, not the filesystem.
+  # This overrides a leftover UI "Base directory" (often the repo name).
+  base = "/"
   command = "npm test && npm run build"
   publish = "dist"
 

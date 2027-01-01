@@ -21,6 +21,7 @@ Use Safari 18+ or Chrome. Export runs on the phone, so keep the tab open until i
 Import **this** GitHub repo in Netlify: `https://github.com/theMharcqk/maclips`
 
 - Production branch: `main`
+- Base directory: leave empty (repo root). `netlify.toml` sets `base = "/"` so a leftover UI value cannot break the parse.
 - Build command: `npm test && npm run build`
 - Publish directory: `dist`
 - Node: `22` (from `.nvmrc`)
