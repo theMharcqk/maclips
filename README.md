@@ -2,7 +2,13 @@
 
 Phone-first 9:16 clipper. This repo is the source of the current app.
 
-Open the live Netlify URL, add it to your Home Screen, pick a take from Photos or record one, then say what to keep. Video never uploads. `/api/suggest` only sees the prompt and timestamps.
+Open the live Netlify URL, add it to your Home Screen, pick a take from Photos or record one, then say what to keep. Video never uploads.
+
+Website functions on this GitHub `main` branch:
+
+- `GET /api/health` — whether the AI Gateway is injected
+- `POST /api/suggest` — prompt + timestamps only; returns a clip plan
+- `POST /api/illustrate` — short sticker prompt only; no video
 
 Empty and viral prompts pick a hook → tension → payoff sequence. **Story art** draws animated overlays on export. `/api/illustrate` can add Gemini stickers when the Netlify AI Gateway is on.
 
@@ -27,8 +33,8 @@ Import **this** GitHub repo in Netlify: `https://github.com/theMharcqk/maclips`
 - Node: `22` (from `.nvmrc`)
 
 1. After the first production deploy, enable **AI** / AI Gateway in the Netlify site settings so `/api/suggest` can use `gpt-4o-mini` and `/api/illustrate` can use `gemini-2.5-flash-image`.
-2. Do not set your own provider API keys.
-3. Open the HTTPS URL on your phone and add it to the Home Screen.
+2. Do not set your own provider API keys. The functions read Netlify’s injected gateway vars only.
+3. Open the HTTPS URL on your phone and add it to the Home Screen. The header pill shows **AI on** after health succeeds.
 
 Without the gateway, clipping and story overlays still run on-device.
 

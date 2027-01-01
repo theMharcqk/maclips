@@ -1,7 +1,9 @@
 import type { Config } from "@netlify/functions";
 import { GoogleGenAI } from "@google/genai";
+import { geminiGateway } from "../../src/lib/gateway.js";
 import { MAX_ILLUSTRATE_BODY, isSameOrigin } from "../../src/lib/origin.js";
 import { buildIllustratePayload } from "../../src/lib/story.js";
+import { getEnv } from "./_shared/env";
 
 export default async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -27,8 +29,8 @@ export default async (req: Request) => {
   }
 
   const payload = buildIllustratePayload(body);
-  const key = Netlify.env.get("GEMINI_API_KEY") || Netlify.env.get("NETLIFY_AI_GATEWAY_KEY");
-  if (!key) {
+  const { apiKey } = geminiGateway(getEnv);
+  if (!apiKey) {
     return Response.json(
       { error: "AI gateway unavailable", fallback: true },
       { status: 503, headers: headers() },
@@ -36,7 +38,7 @@ export default async (req: Request) => {
   }
 
   try {
-    const ai = new GoogleGenAI({});
+    const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash-image",
       contents: `Square sticker illustration, bold flat vector, ${payload.motif} motif, neon lime and violet, transparent or black background, no text, no letters, no watermark, simple silhouette for a ${payload.role} beat: ${payload.prompt || payload.motif}`,

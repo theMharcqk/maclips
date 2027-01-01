@@ -1,8 +1,10 @@
 import type { Config } from "@netlify/functions";
 import OpenAI from "openai";
 import { buildSuggestMessages, parseSuggestResponse } from "../../src/lib/ai.js";
+import { openaiGateway } from "../../src/lib/gateway.js";
 import { isSameOrigin, MAX_SUGGEST_BODY } from "../../src/lib/origin.js";
 import { normalizePlan } from "../../src/lib/plan.js";
+import { getEnv } from "./_shared/env";
 
 export default async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -38,8 +40,8 @@ export default async (req: Request) => {
     return Response.json({ error: "Video duration required" }, { status: 400, headers: headers() });
   }
 
-  const key = Netlify.env.get("OPENAI_API_KEY") || Netlify.env.get("NETLIFY_AI_GATEWAY_KEY");
-  if (!key) {
+  const { apiKey, baseURL } = openaiGateway(getEnv);
+  if (!apiKey) {
     return Response.json(
       { error: "AI gateway unavailable", fallback: true },
       { status: 503, headers: headers() },
@@ -47,7 +49,7 @@ export default async (req: Request) => {
   }
 
   try {
-    const openai = new OpenAI();
+    const openai = new OpenAI({ apiKey, baseURL });
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       temperature: 0.2,

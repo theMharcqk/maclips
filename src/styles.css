@@ -79,6 +79,28 @@ select {
   align-items: center;
 }
 
+.pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.pill[data-state="on"] {
+  color: var(--lime-ink);
+  background: var(--lime);
+  border-color: transparent;
+}
+
+.pill[data-state="off"] {
+  color: var(--muted);
+}
+
 .brand p {
   margin: 2px 0 0;
   color: var(--muted);

@@ -48,6 +48,7 @@ const els = {
   outTime: document.querySelector("#out-time"),
   storyToggle: document.querySelector("#story-toggle"),
   storyLayer: document.querySelector("#story-layer"),
+  aiPill: document.querySelector("#ai-pill"),
 };
 
 const state = {
@@ -144,8 +145,25 @@ export function boot() {
   watchKeyboard();
   bootInstallHint();
   syncPhoneChrome();
+  void probeHealth();
   window.addEventListener("resize", syncPhoneChrome);
   window.addEventListener("orientationchange", syncPhoneChrome);
+}
+
+async function probeHealth() {
+  const pill = els.aiPill;
+  if (!pill) return;
+  try {
+    const res = await fetch("/api/health", { cache: "no-store" });
+    if (!res.ok) throw new Error("health");
+    const body = await res.json();
+    const on = Boolean(body?.ai?.suggest);
+    pill.textContent = on ? "AI on" : "On-device";
+    pill.dataset.state = on ? "on" : "off";
+  } catch {
+    pill.textContent = "On-device";
+    pill.dataset.state = "off";
+  }
 }
 
 async function loadFile(file) {
